@@ -1,0 +1,40 @@
+name: Bootstrap study pages
+
+on:
+  push:
+    paths:
+      - '.github/workflows/bootstrap.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Copy both study sites into subdirectories
+        run: |
+          set -e
+          git clone --depth 1 https://github.com/Makise-soyo/c-study.git /tmp/c-study
+          git clone --depth 1 https://github.com/Makise-soyo/gaoshu-study.git /tmp/gaoshu-study
+          rm -rf c gaoshu
+          mkdir -p c gaoshu
+          cp /tmp/c-study/index.html c/index.html
+          cp -r /tmp/c-study/assets c/assets
+          cp -r /tmp/gaoshu-study/dist/. gaoshu/
+          touch .nojekyll
+          test -f c/index.html
+          test -f gaoshu/index.html
+          test -f c/assets/bg/bg-feather.webp
+          test -f gaoshu/app.js
+          size=$(stat -c%s c/index.html)
+          echo "c-index-size=$size"
+          test "$size" -gt 500000
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add c gaoshu .nojekyll
+          git commit -m "feat: add C language and advanced math pages under /c and /gaoshu"
+          git push origin HEAD:main
